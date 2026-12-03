@@ -1,67 +1,38 @@
-# External services and credentials plan
+# Firebase service setup
 
-The Android app and backend can be prepared before private keys are supplied. Do not paste production credentials into chat or commit them to Git.
+The Android package is `com.aditya.secretduo`; minimum Android version is Android 10 (API 29).
 
-## Firebase project
+## Create and configure Firebase
 
-Create one Firebase project dedicated to Secret Duo. The Android application ID is:
+1. Create a dedicated Firebase project and register the Android app with the exact package above.
+2. Download `google-services.json` and place it at `app/google-services.json`. It is ignored by Git.
+3. Enable Email/Password in Firebase Authentication.
+4. Create Cloud Firestore and Cloud Storage in the same nearby region. The backend currently uses `asia-south1` (Mumbai); choose the Firestore location carefully because it cannot be changed after creation.
+5. Install Firebase CLI and run `firebase login`, then `firebase use --add` to select the project.
+6. From the repository root, run `cd functions && npm install && npm run build`, then return to root and run `firebase deploy --only functions,firestore:rules,storage`.
+7. Create your owner account once in the app. In Firebase Console → Authentication, copy that account's UID.
+8. Download a service-account key only to a protected local machine. Set `GOOGLE_APPLICATION_CREDENTIALS` to its path and run from `functions`: `npm run bootstrap:owner -- YOUR_AUTH_UID`. This sets the owner claim and first membership record. Never upload the key.
+9. Sign out and sign in again on the owner phone. The owner can now create a single-use invite. The partner creates an account and redeems that code.
 
-    com.aditya.secretduo
+## What is implemented in this phase
 
-Register this exact package in Firebase when ready, then download the Android configuration file to:
+- Firebase Email/Password account creation and sign-in.
+- Owner-only, high-entropy, one-use invite codes (24-hour expiry); only a SHA-256 hash is stored.
+- Server-side transactional membership cap of two accounts.
+- Firestore-backed live text messages and rules that restrict access to the two members.
+- Storage rules for future member-only image/video/audio uploads.
 
-    app/google-services.json
+## Required Firebase settings
 
-That file is ignored by Git. Do not remove it from .gitignore.
+- Authentication → Email/Password: enabled.
+- Firestore and Storage: deployed rules from this repository; do not use test mode.
+- Functions: deploy to `asia-south1`.
+- For a first development test, use Firebase Emulator Suite before production deployment.
 
-Planned Firebase products:
+## Security and privacy
 
-| Service | Purpose |
-| --- | --- |
-| Authentication | Sign-in identity for the two approved people |
-| Cloud Firestore | Conversation, profiles, invite state and call signaling |
-| Cloud Storage | Profile images, photos, videos and voice notes |
-| Cloud Messaging | Incoming message and call notifications |
-| Cloud Functions (2nd gen) | Owner-only invite creation, invite redemption, member cap and TURN credential issuance |
-| App Check | Additional abuse resistance after the distribution method is selected |
+This version uses standard Firebase transport/storage security and access rules; it is **not end-to-end encrypted**. Firebase project operators with privileged administrative access can access server-side data. Do not describe it as E2EE. The invite token is shown once to the owner and stored only as a hash. Never share Firebase Admin service-account keys, TURN secrets, or release signing credentials in chat or Git.
 
-Choose an India region close to both users for Firestore and Functions (for example, Mumbai / asia-south1, subject to current product availability and data-residency needs). Firestore location is difficult to change later, so confirm it before creating the database.
+## Still to be integrated
 
-## Two-person account protection
-
-Do not rely on hiding a sign-up button or storing a list of two UIDs only in Android code. The trusted backend must:
-1. bootstrap one owner UID;
-2. allow only that owner to create a high-entropy, expiring, one-use invite;
-3. store only a hash of the invite token;
-4. redeem it transactionally for exactly one second UID;
-5. refuse any attempt to add a third UID;
-6. expose membership data as read-only to clients;
-7. enforce membership in Firestore and Storage security rules.
-
-The first owner bootstrap needs a deliberate one-time setup step. It must not be an open public endpoint.
-
-## Calling infrastructure
-
-WebRTC normally needs ICE server configuration. STUN assists direct connection discovery; TURN relays audio when a direct path is blocked by carrier NAT or restrictive networks. A TURN service (such as a separately managed coturn server or a suitable managed provider) may therefore be required.
-
-- Do not place long-lived TURN username/password credentials in the APK.
-- Store provider secrets in the backend secret manager.
-- Issue short-lived TURN credentials from a trusted callable function.
-- Test Wi-Fi-to-mobile, mobile-to-mobile and restrictive NAT paths.
-- Decide hosting/provider and cost limits before provisioning.
-
-## CI and release secrets
-
-The initial debug workflow does not need secrets. Later, use GitHub Actions encrypted secrets or environment-scoped secrets for signing and deployment. Use Firebase service-account credentials only in a backend deployment workflow, with minimum required roles.
-
-Never commit:
-- google-services.json
-- service-account JSON/private keys
-- Firebase Admin credentials
-- TURN shared secrets or generated credentials
-- release keystores and passwords
-- production .env files
-
-## Cost and operational notes
-
-Firebase quotas, billing requirements, regional availability, Storage pricing, Cloud Functions invocation and TURN bandwidth can change. Review current pricing and budgets before enabling production services. Configure budget alerts and restrict public access before sharing the APK.
+Media upload UI, profile editing, camera/gallery picker, voice-note recording/playback, FCM notification service, Reel preview metadata, WebRTC audio calls and TURN credential issuance are later implementation phases. Their rules and service planning are in place, but they are not yet working features.

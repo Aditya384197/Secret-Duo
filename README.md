@@ -1,29 +1,25 @@
 # Secret Duo
 
-A private communication space designed for exactly two people.
-
-Secret Duo is an Android-first project built with Kotlin and Jetpack Compose. Its visual direction is Midnight Luxury: deep midnight surfaces, restrained lavender and soft-pink accents, and a distinctive paired-orbit mark rather than a conventional chat-bubble logo.
+A private Android communication app designed for exactly two invited people.
 
 ## Product decisions
 
-- Android 10 (API 29) and newer.
+- Android 10+ (API 29+) using Kotlin and Jetpack Compose.
 - Exactly two approved member accounts.
 - Owner-controlled, one-time invite flow.
-- Messages remain until a participant deletes them.
-- Private one-to-one messaging, photo/video sharing, voice notes, Instagram Reel link previews, and audio calling.
-- Firebase-backed services; WebRTC for audio calling.
-- No secrets, API keys, service-account files, signing keys, or TURN credentials committed to this repository.
+- Messages never expire automatically.
+- Firebase Authentication, Cloud Firestore, Cloud Storage, Cloud Functions and Firebase Messaging.
+- WebRTC audio calls are planned for a later phase.
+- Midnight Luxury visual identity; abstract paired-orbit mark, not a chat-bubble logo.
 
-## Current status
+## Current working scope
 
-Foundation scaffold only — this is not yet a finished messaging app.
-
-The repository currently contains the Android project structure, Midnight Luxury visual foundation, app policy constants, unit tests, service-planning notes, and GitHub Actions CI. Authentication, real-time chat, media transfer, push notifications, and calls are planned phases and are not yet connected.
+The app is a native Android application, not a WebView or HTML wrapper. When a Firebase project is configured, this phase supports email/password account creation and sign-in, owner invite creation, partner invite redemption, and live text messaging. Without `app/google-services.json`, it shows a clear backend setup screen rather than pretending the service is connected.
 
 ## Build
 
-GitHub Actions uses JDK 17 and Gradle 8.14.8. It runs unit tests, Android lint and the debug APK build. A successful workflow uploads an artifact named Secret-Duo-debug containing the installable debug APK. The APK is a development build, not a signed production release.
+GitHub Actions uses JDK 17 and Gradle 8.14.8. It runs unit tests, Android lint and the debug APK build. A successful workflow uploads a development APK artifact named `Secret-Duo-debug`. It is not a signed production release.
 
-## Required services
+## Backend setup
 
-See docs/SERVICE_SETUP.md and docs/ARCHITECTURE.md. Firebase configuration belongs in the ignored local file app/google-services.json. Production credentials must be stored in protected secret stores, never in source code.
+Follow [docs/SERVICE_SETUP.md](docs/SERVICE_SETUP.md). Firebase configuration and service-account credentials must never be committed.

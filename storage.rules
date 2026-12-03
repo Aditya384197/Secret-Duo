@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/duos/duo/members/$(request.auth.uid));
+    }
+
+    match /duos/duo/media/{uid}/{fileName} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.auth.uid == uid
+        && request.resource.size < 100 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|video/.*|audio/.*');
+      allow update, delete: if isMember() && request.auth.uid == uid;
+    }
+  }
+}
